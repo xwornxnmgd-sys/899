@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "PortalSettings": {
+      "title": "PortalSettings",
+      "description": "Global customizable branding, copy, theme accent, and form configuration for the Roblox roleplay portal.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "heroTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "heroSubtitle": { "type": "string", "minLength": 1, "maxLength": 280 },
+        "disclaimerText": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "mapName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "mapUrl": { "type": "string", "maxLength": 240 },
+        "discordUrl": { "type": "string", "maxLength": 240 },
+        "welcomeNotice": { "type": "string", "maxLength": 300 },
+        "contactFormTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "contactFormDescription": { "type": "string", "maxLength": 240 },
+        "nameFieldLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "subjectFieldLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "detailsFieldLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "rankFieldLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "unitFieldLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "categoryFieldLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "showRankField": { "type": "boolean" },
+        "showUnitField": { "type": "boolean" },
+        "showCategoryField": { "type": "boolean" },
+        "showDiscordField": { "type": "boolean" },
+        "requireRobloxName": { "type": "boolean" },
+        "allowNewInquiries": { "type": "boolean" },
+        "accentTheme": { "type": "string", "enum": ["olive", "navy", "sand", "crimson"] },
+        "footerNote": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "siteName",
+        "heroTitle",
+        "heroSubtitle",
+        "disclaimerText",
+        "mapName",
+        "contactFormTitle",
+        "nameFieldLabel",
+        "subjectFieldLabel",
+        "detailsFieldLabel",
+        "rankFieldLabel",
+        "unitFieldLabel",
+        "categoryFieldLabel",
+        "showRankField",
+        "showUnitField",
+        "showCategoryField",
+        "showDiscordField",
+        "requireRobloxName",
+        "allowNewInquiries",
+        "accentTheme",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "MilitaryRank": {
+      "title": "MilitaryRank",
+      "description": "Customizable in-game military rank displayed in the rank directory and inquiry form selector.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "shortCode": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "tier": { "type": "string", "enum": ["enlisted", "nco", "officer", "command"] },
+        "sortOrder": { "type": "integer" },
+        "badgeStyle": { "type": "string", "enum": ["chevron", "stripe", "bar", "star", "shield"] },
+        "description": { "type": "string", "maxLength": 240 },
+        "permissionsNote": { "type": "string", "maxLength": 160 },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "shortCode", "tier", "sortOrder", "badgeStyle", "isActive", "updatedAt"]
+    },
+    "UnitDivision": {
+      "title": "UnitDivision",
+      "description": "Customizable military unit or division within the Roblox roleplay game.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "description": { "type": "string", "maxLength": 240 },
+        "leadTitle": { "type": "string", "maxLength": 60 },
+        "sortOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "sortOrder", "isActive", "updatedAt"]
+    },
+    "InquiryCategory": {
+      "title": "InquiryCategory",
+      "description": "Customizable topic category for player inquiries.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 200 },
+        "sortOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "sortOrder", "isActive", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "News, training schedules, or server notices published by admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "tag": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "pinned": { "type": "boolean" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "tag", "pinned", "authorName", "createdAt", "updatedAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "A player contact/inquiry submission linked to their Firebase UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "playerName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "robloxName": { "type": "string", "maxLength": 60 },
+        "discordHandle": { "type": "string", "maxLength": 60 },
+        "rankId": { "type": "string", "maxLength": 128 },
+        "rankName": { "type": "string", "maxLength": 60 },
+        "unitId": { "type": "string", "maxLength": 128 },
+        "unitName": { "type": "string", "maxLength": 60 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "categoryName": { "type": "string", "maxLength": 60 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "details": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["pending", "reviewing", "resolved", "rejected"] },
+        "priority": { "type": "string", "enum": ["low", "normal", "high"] },
+        "adminReply": { "type": "string", "maxLength": 1500 },
+        "adminNote": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "playerName",
+        "subject",
+        "details",
+        "status",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized admin UID entry granting access to the admin backend.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "roleLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "roleLabel", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/settings/portal": {
+      "schema": { "$ref": "#/entities/PortalSettings" },
+      "description": "Singleton portal configuration document customizable by admins."
+    },
+    "/ranks/{rankId}": {
+      "schema": { "$ref": "#/entities/MilitaryRank" },
+      "description": "Publicly readable customizable Roblox military ranks; admin write only."
+    },
+    "/units/{unitId}": {
+      "schema": { "$ref": "#/entities/UnitDivision" },
+      "description": "Publicly readable customizable military divisions/units; admin write only."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/InquiryCategory" },
+      "description": "Publicly readable customizable inquiry categories; admin write only."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Publicly readable game announcements; admin write only."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Player-owned contact/inquiry records. Private to owner and admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Admin ACL records checked via exists() in Firestore security rules."
+    }
+  }
+}

@@ -1,0 +1,327 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'xwornxnmgd@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isReqString(data, key, minLen, maxLen) {
+      return key in data && data[key] is string && data[key].size() >= minLen && data[key].size() <= maxLen;
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidPortalSettings(data) {
+      return data.keys().hasAll([
+          'siteName', 'heroTitle', 'heroSubtitle', 'disclaimerText', 'mapName',
+          'contactFormTitle', 'nameFieldLabel', 'subjectFieldLabel', 'detailsFieldLabel',
+          'rankFieldLabel', 'unitFieldLabel', 'categoryFieldLabel',
+          'showRankField', 'showUnitField', 'showCategoryField', 'showDiscordField',
+          'requireRobloxName', 'allowNewInquiries', 'accentTheme', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'siteName', 'heroTitle', 'heroSubtitle', 'disclaimerText', 'mapName',
+          'mapUrl', 'discordUrl', 'welcomeNotice', 'contactFormTitle', 'contactFormDescription',
+          'nameFieldLabel', 'subjectFieldLabel', 'detailsFieldLabel',
+          'rankFieldLabel', 'unitFieldLabel', 'categoryFieldLabel',
+          'showRankField', 'showUnitField', 'showCategoryField', 'showDiscordField',
+          'requireRobloxName', 'allowNewInquiries', 'accentTheme', 'footerNote',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        isReqString(data, 'siteName', 1, 60) &&
+        isReqString(data, 'heroTitle', 1, 120) &&
+        isReqString(data, 'heroSubtitle', 1, 280) &&
+        isReqString(data, 'disclaimerText', 1, 240) &&
+        isReqString(data, 'mapName', 1, 80) &&
+        isOptString(data, 'mapUrl', 240) &&
+        isOptString(data, 'discordUrl', 240) &&
+        isOptString(data, 'welcomeNotice', 300) &&
+        isReqString(data, 'contactFormTitle', 1, 80) &&
+        isOptString(data, 'contactFormDescription', 240) &&
+        isReqString(data, 'nameFieldLabel', 1, 60) &&
+        isReqString(data, 'subjectFieldLabel', 1, 60) &&
+        isReqString(data, 'detailsFieldLabel', 1, 60) &&
+        isReqString(data, 'rankFieldLabel', 1, 60) &&
+        isReqString(data, 'unitFieldLabel', 1, 60) &&
+        isReqString(data, 'categoryFieldLabel', 1, 60) &&
+        data.showRankField is bool &&
+        data.showUnitField is bool &&
+        data.showCategoryField is bool &&
+        data.showDiscordField is bool &&
+        data.requireRobloxName is bool &&
+        data.allowNewInquiries is bool &&
+        data.accentTheme in ['olive', 'navy', 'sand', 'crimson'] &&
+        isOptString(data, 'footerNote', 200) &&
+        data.updatedAt == request.time &&
+        isReqString(data, 'updatedBy', 1, 128) &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidRank(data) {
+      return data.keys().hasAll([
+          'name', 'shortCode', 'tier', 'sortOrder', 'badgeStyle', 'isActive', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'shortCode', 'tier', 'sortOrder', 'badgeStyle',
+          'description', 'permissionsNote', 'isActive', 'updatedAt'
+        ]) &&
+        isReqString(data, 'name', 1, 60) &&
+        isReqString(data, 'shortCode', 1, 16) &&
+        data.tier in ['enlisted', 'nco', 'officer', 'command'] &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.badgeStyle in ['chevron', 'stripe', 'bar', 'star', 'shield'] &&
+        isOptString(data, 'description', 240) &&
+        isOptString(data, 'permissionsNote', 160) &&
+        data.isActive is bool &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidUnit(data) {
+      return data.keys().hasAll(['name', 'code', 'sortOrder', 'isActive', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'code', 'description', 'leadTitle', 'sortOrder', 'isActive', 'updatedAt']) &&
+        isReqString(data, 'name', 1, 60) &&
+        isReqString(data, 'code', 1, 16) &&
+        isOptString(data, 'description', 240) &&
+        isOptString(data, 'leadTitle', 60) &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.isActive is bool &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'sortOrder', 'isActive', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'description', 'sortOrder', 'isActive', 'updatedAt']) &&
+        isReqString(data, 'name', 1, 60) &&
+        isOptString(data, 'description', 200) &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.isActive is bool &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'title', 'body', 'tag', 'pinned', 'authorName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'body', 'tag', 'pinned', 'authorName', 'createdAt', 'updatedAt'
+        ]) &&
+        isReqString(data, 'title', 1, 120) &&
+        isReqString(data, 'body', 1, 1000) &&
+        isReqString(data, 'tag', 1, 40) &&
+        data.pinned is bool &&
+        isReqString(data, 'authorName', 1, 80) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'userId', 'playerName', 'subject', 'details',
+          'status', 'priority', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'playerName', 'robloxName', 'discordHandle',
+          'rankId', 'rankName', 'unitId', 'unitName', 'categoryId', 'categoryName',
+          'subject', 'details', 'status', 'priority',
+          'adminReply', 'adminNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        isReqString(data, 'playerName', 1, 60) &&
+        isOptString(data, 'robloxName', 60) &&
+        isOptString(data, 'discordHandle', 60) &&
+        isOptString(data, 'rankId', 128) &&
+        isOptString(data, 'rankName', 60) &&
+        isOptString(data, 'unitId', 128) &&
+        isOptString(data, 'unitName', 60) &&
+        isOptString(data, 'categoryId', 128) &&
+        isOptString(data, 'categoryName', 60) &&
+        isReqString(data, 'subject', 1, 120) &&
+        isReqString(data, 'details', 1, 2000) &&
+        data.status in ['pending', 'reviewing', 'resolved', 'rejected'] &&
+        data.priority in ['low', 'normal', 'high'] &&
+        isOptString(data, 'adminReply', 1500) &&
+        isOptString(data, 'adminNote', 600) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['displayName', 'roleLabel', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['displayName', 'roleLabel', 'addedBy', 'createdAt']) &&
+        isReqString(data, 'displayName', 1, 80) &&
+        isReqString(data, 'roleLabel', 1, 60) &&
+        isReqString(data, 'addedBy', 1, 128) &&
+        data.createdAt is timestamp;
+    }
+
+    // ---- Connectivity probe doc ----
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+    }
+
+    // ---- Portal Settings (Public Read, Admin Write) ----
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'portal';
+      allow create: if isValidId(settingId) && settingId == 'portal' &&
+        isVerifiedUser() && isValidPortalSettings(incoming()) && isAdmin();
+      allow update: if isValidId(settingId) && settingId == 'portal' &&
+        isVerifiedUser() && isValidPortalSettings(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteName', 'heroTitle', 'heroSubtitle', 'disclaimerText', 'mapName',
+          'mapUrl', 'discordUrl', 'welcomeNotice', 'contactFormTitle', 'contactFormDescription',
+          'nameFieldLabel', 'subjectFieldLabel', 'detailsFieldLabel',
+          'rankFieldLabel', 'unitFieldLabel', 'categoryFieldLabel',
+          'showRankField', 'showUnitField', 'showCategoryField', 'showDiscordField',
+          'requireRobloxName', 'allowNewInquiries', 'accentTheme', 'footerNote',
+          'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // ---- Military Ranks (Public Read, Admin Write) ----
+    match /ranks/{rankId} {
+      allow get: if isValidId(rankId);
+      allow list: if true;
+      allow create: if isValidId(rankId) && isVerifiedUser() && isValidRank(incoming()) && isAdmin();
+      allow update: if isValidId(rankId) && isVerifiedUser() && isValidRank(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'shortCode', 'tier', 'sortOrder', 'badgeStyle',
+          'description', 'permissionsNote', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(rankId) && isAdmin();
+    }
+
+    // ---- Units / Divisions (Public Read, Admin Write) ----
+    match /units/{unitId} {
+      allow get: if isValidId(unitId);
+      allow list: if true;
+      allow create: if isValidId(unitId) && isVerifiedUser() && isValidUnit(incoming()) && isAdmin();
+      allow update: if isValidId(unitId) && isVerifiedUser() && isValidUnit(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'code', 'description', 'leadTitle', 'sortOrder', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(unitId) && isAdmin();
+    }
+
+    // ---- Inquiry Categories (Public Read, Admin Write) ----
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId) && isVerifiedUser() && isValidCategory(incoming()) && isAdmin();
+      allow update: if isValidId(categoryId) && isVerifiedUser() && isValidCategory(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'sortOrder', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // ---- Announcements (Public Read, Admin Write) ----
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if true;
+      allow create: if isValidId(announcementId) && isVerifiedUser() &&
+        isValidAnnouncement(incoming()) && incoming().createdAt == request.time && isAdmin();
+      allow update: if isValidId(announcementId) && isVerifiedUser() &&
+        isValidAnnouncement(incoming()) &&
+        incoming().createdAt == existing().createdAt && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'body', 'tag', 'pinned', 'authorName', 'updatedAt'
+        ]);
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    // ---- Player Inquiries (Owner + Admin Only) ----
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isSignedIn() &&
+        (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(inquiryId) && isVerifiedUser() &&
+        isValidInquiry(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().priority == 'normal' &&
+        (!('adminReply' in incoming()) || incoming().adminReply == '') &&
+        (!('adminNote' in incoming()) || incoming().adminNote == '') &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(inquiryId) && isVerifiedUser() &&
+        isValidInquiry(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'priority', 'adminReply', 'adminNote',
+              'rankId', 'rankName', 'unitId', 'unitName',
+              'categoryId', 'categoryName', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().userId == request.auth.uid &&
+            existing().status == 'pending' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'playerName', 'robloxName', 'discordHandle',
+              'rankId', 'rankName', 'unitId', 'unitName',
+              'categoryId', 'categoryName', 'subject', 'details', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(inquiryId) && isVerifiedUser() &&
+        (isAdmin() || (existing().userId == request.auth.uid && existing().status == 'pending'));
+    }
+
+    // ---- Admin ACL Roster ----
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isSignedIn() &&
+        (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) && isVerifiedUser() &&
+        isValidAdminMember(incoming()) &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(adminUid) && isVerifiedUser() &&
+        isValidAdminMember(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().addedBy == existing().addedBy &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'roleLabel']);
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+  }
+}

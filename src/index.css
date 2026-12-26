@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+:root {
+  --color-canvas: #F4F5F3;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #ECEEEB;
+  --color-ink: #1A231E;
+  --color-ink-muted: #526058;
+  --color-line: #DCE1DA;
+  --color-accent: #3F6248;
+  --color-accent-hover: #304D38;
+  --color-accent-soft: #E8EFE9;
+  --color-accent-ink: #FFFFFF;
+  --color-brass: #A67921;
+}
+
+[data-accent="olive"] {
+  --color-accent: #3F6248;
+  --color-accent-hover: #304D38;
+  --color-accent-soft: #E8EFE9;
+}
+
+[data-accent="navy"] {
+  --color-accent: #2C4A6B;
+  --color-accent-hover: #213954;
+  --color-accent-soft: #E6EDF4;
+}
+
+[data-accent="sand"] {
+  --color-accent: #826238;
+  --color-accent-hover: #694E2B;
+  --color-accent-soft: #F3ECE2;
+}
+
+[data-accent="crimson"] {
+  --color-accent: #883A3A;
+  --color-accent-hover: #6D2D2D;
+  --color-accent-soft: #F5E8E8;
+}
+
+html {
+  font-family: 'IBM Plex Sans Thai', system-ui, sans-serif;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  scroll-behavior: smooth;
+}
+
+.font-display {
+  font-family: 'Kanit', 'IBM Plex Sans Thai', sans-serif;
+}
+
+.font-mono-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
